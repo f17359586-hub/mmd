@@ -1,0 +1,94 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>حسابداری مغازه</title><style>
+:root{--bg:#f4f6fa;--c:#fff;--t:#1c2333;--m:#6b7488;--p:#2563eb;--g:#16a34a;--r:#dc2626;--b:#e3e7ee}
+[data-t=dark]{--bg:#0f1420;--c:#1a2132;--t:#e8ecf5;--m:#8f9ab0;--p:#3b6fe0;--g:#34d399;--r:#f87171;--b:#2a3349}
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,sans-serif;background:var(--bg);color:var(--t)}
+header{position:sticky;top:0;background:var(--p);color:#fff;padding:14px 16px;font-weight:bold;z-index:5}
+main{padding:12px 12px 90px}
+nav{position:fixed;bottom:0;right:0;left:0;background:var(--c);border-top:1px solid var(--b);display:flex;overflow-x:auto;z-index:5}
+nav button{flex:1 0 auto;min-width:62px;padding:6px;background:none;border:0;color:var(--m);font:11px Tahoma}
+nav button.on{color:var(--p);font-weight:bold}nav b{display:block;font-size:20px}
+.card{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:12px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid .card{margin:0}
+.k{font-size:12px;color:var(--m)}.v{font-size:18px;font-weight:bold;margin-top:4px}
+input,select,textarea{width:100%;padding:10px;margin:4px 0 8px;border:1px solid var(--b);border-radius:8px;background:var(--bg);color:var(--t);font:14px Tahoma}
+.btn{padding:10px 14px;border:0;border-radius:8px;background:var(--p);color:#fff;font:14px Tahoma;margin:2px}
+.s{background:var(--g)}.d{background:var(--r)}.l{background:var(--b);color:var(--t)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--b)}
+.g{color:var(--g)}.r{color:var(--r)}
+#M{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;z-index:9}
+#M>div{background:var(--c);width:100%;max-height:88vh;overflow:auto;padding:16px;border-radius:16px 16px 0 0}
+#T{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;display:none;z-index:20}
+.bars{display:flex;align-items:flex-end;gap:3px;height:140px}.bars div{flex:1;display:flex;align-items:flex-end;gap:1px;height:100%}.bars i{flex:1;border-radius:3px 3px 0 0;min-height:1px}
+.lb{display:flex;gap:3px;font-size:9px;color:var(--m)}.lb span{flex:1;text-align:center}
+</style></head><body><header id=H></header><main></main><nav></nav><div id=M></div><div id=T></div><script>
+let db;try{db=JSON.parse(localStorage.getItem('shopdb'))}catch(x){}
+db=db||{c:[],p:[],s:[],e:[],pay:[],d:[],th:'light'};
+const save=()=>{try{localStorage.setItem('shopdb',JSON.stringify(db))}catch(x){}};
+const $=s=>document.querySelector(s),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fmt=n=>Math.round(n).toLocaleString('fa-IR'),fd=d=>new Date(d).toLocaleDateString('fa-IR');
+const L=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),today=()=>L(new Date());
+const dAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return L(d)};
+const num=s=>+String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٬,،]/g,'')||0;
+const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0),cust=i=>db.c.find(x=>x.id==i);
+const debtOf=i=>sum(db.s.filter(x=>x.cid==i),x=>x.total-x.paid)-sum(db.pay.filter(x=>x.cid==i),x=>x.amt);
+const incIn=(a,b)=>sum(db.s.filter(x=>x.date>=a&&x.date<=b),x=>x.paid)+sum(db.pay.filter(x=>x.date>=a&&x.date<=b),x=>x.amt);
+const expIn=(a,b)=>sum(db.e.filter(x=>x.date>=a&&x.date<=b),x=>x.amt);
+let cur='home',S={cid:'',cart:[],paid:''},R='week',Q='';
+function msg(t){const m=$('#T');m.textContent=t;m.style.display='block';setTimeout(()=>m.style.display='none',2000)}
+function modal(h){$('#M').style.display='flex';$('#M').innerHTML='<div>'+h+'</div>'}
+function cm(){$('#M').style.display='none'}
+function ask(t,f){modal(`<p>${t}</p><button class="btn d" id=y>بله</button><button class="btn l" onclick="cm()">انصراف</button>`);$('#y').onclick=()=>{cm();f()}}
+window.back=()=>{if($('#M').style.display=='flex'){cm();return true}if(cur!='home'){go('home');return true}return false};
+const NAV=[['home','🏠','خانه'],['sale','🛒','فروش'],['cust','👥','مشتریان'],['prod','📦','انبار'],['exp','💸','هزینه'],['debt','📒','بدهی'],['rep','📊','گزارش'],['set','⚙️','تنظیمات']];
+function go(v){cur=v;document.documentElement.dataset.t=db.th;$('#H').textContent='حسابداری مغازه — '+NAV.find(x=>x[0]==v)[2]+' (تومان)';
+$('main').innerHTML=V[v]();$('nav').innerHTML=NAV.map(x=>`<button class="${x[0]==v?'on':''}" onclick="go('${x[0]}')"><b>${x[1]}</b>${x[2]}</button>`).join('')}
+const V={};
+V.home=()=>{const t=today(),m=t.slice(0,8)+'01',low=db.p.filter(p=>p.q<=p.m);
+return `<div class=grid>${[['درآمد امروز',incIn(t,t),'g'],['درآمد این ماه',incIn(m,t),'g'],['هزینه این ماه',expIn(m,t),'r'],['سود این ماه',incIn(m,t)-expIn(m,t),''],['طلب از مشتریان',sum(db.c,c=>Math.max(0,debtOf(c.id))),'r'],['بدهی مغازه',sum(db.d,d=>d.amt-d.paid),'r'],['ارزش انبار',sum(db.p,p=>p.q*p.b),''],['تعداد مشتری',db.c.length,'']].map(x=>`<div class=card><div class=k>${x[0]}</div><div class="v ${x[2]}">${fmt(x[1])}</div></div>`).join('')}</div>
+<div class=card style="margin-top:10px"><b>⚠️ کالاهای کم‌موجود</b>${low.map(p=>`<div class=row><span>${e(p.n)}</span><span class=r>${fmt(p.q)}</span></div>`).join('')||'<div class=k>موردی نیست</div>'}</div>`};
+V.sale=()=>{const tot=sum(S.cart,x=>x.q*x.pr);
+return `<div class=card><label>مشتری (برای ثبت بدهی الزامی)</label><select onchange="S.cid=this.value"><option value="">مشتری متفرقه</option>${db.c.map(c=>`<option value="${c.id}" ${S.cid==c.id?'selected':''}>${e(c.n)}</option>`).join('')}</select>
+<label>کالا</label><select id=sp>${db.p.map(p=>`<option value="${p.id}">${e(p.n)} — ${fmt(p.s)} (موجودی ${fmt(p.q)})</option>`).join('')}</select>
+<input id=sq placeholder="تعداد" value=1 inputmode=decimal><button class=btn onclick=addC()>➕ افزودن به فاکتور</button></div>
+<div class=card>${S.cart.map((x,i)=>`<div class=row><span>${e(x.n)} × ${fmt(x.q)}</span><span>${fmt(x.q*x.pr)} <a onclick="S.cart.splice(${i},1);go('sale')">🗑</a></span></div>`).join('')||'<div class=k>فاکتور خالی است</div>'}
+<div class=row><b>جمع</b><b>${fmt(tot)}</b></div><label>مبلغ پرداختی (مابقی بدهی ثبت می‌شود)</label>
+<input id=sa inputmode=decimal value="${S.paid===''?(tot||''):e(S.paid)}" oninput="S.paid=this.value"><button class="btn s" onclick=saveS()>✅ ثبت فروش</button></div>`};
+function addC(){const p=db.p.find(x=>x.id==$('#sp').value),q=num($('#sq').value);if(!p||q<=0)return msg('کالا و تعداد را بررسی کنید');if(q>p.q)msg('هشدار: بیشتر از موجودی انبار');
+const x=S.cart.find(y=>y.pid==p.id);if(x)x.q+=q;else S.cart.push({pid:p.id,n:p.n,q,pr:p.s,cost:p.b});go('sale')}
+function saveS(){if(!S.cart.length)return msg('فاکتور خالی است');const total=sum(S.cart,x=>x.q*x.pr);let paid=S.paid===''?total:num(S.paid);paid=Math.min(paid,total);
+if(paid<total&&!S.cid)return msg('برای ثبت بدهی، مشتری را انتخاب کنید');
+S.cart.forEach(x=>{const p=db.p.find(y=>y.id==x.pid);if(p)p.q-=x.q});
+db.s.push({id:uid(),date:today(),cid:S.cid,items:S.cart,total,paid});save();S={cid:'',cart:[],paid:''};msg('فروش ثبت شد');go('sale')}
+const cl=()=>db.c.filter(c=>(c.n+' '+(c.t||'')).includes(Q)).map(c=>{const d=debtOf(c.id);return `<div class=row onclick="cDet('${c.id}')"><span>${e(c.n)}<br><span class=k>${e(c.t||'')}</span></span><span class="${d>0?'r':'g'}">${d>0?'بدهکار '+fmt(d):'تسویه'}</span></div>`}).join('')||'<div class=k>مشتری‌ای نیست</div>';
+V.cust=()=>`<input placeholder="🔍 جستجوی مشتری (نام یا تلفن)" value="${e(Q)}" oninput="Q=this.value;$('#cl').innerHTML=cl()"><button class=btn onclick="cForm()">➕ مشتری جدید</button><div class=card id=cl style="margin-top:8px">${cl()}</div>`;
+function cForm(i){const c=cust(i)||{};modal(`<h3>مشتری</h3><input id=a placeholder="نام" value="${e(c.n)}"><input id=b placeholder="تلفن" value="${e(c.t)}"><input id=c2 placeholder="توضیحات" value="${e(c.o)}"><button class=btn onclick="cSave('${i||''}')">ذخیره</button>`)}
+function cSave(i){const n=$('#a').value.trim();if(!n)return msg('نام را وارد کنید');const o={n,t:$('#b').value,o:$('#c2').value};if(i)Object.assign(cust(i),o);else db.c.push({id:uid(),...o});save();cm();go('cust')}
+function cDet(i){const c=cust(i),d=debtOf(i);const ev=[...db.s.filter(x=>x.cid==i).map(x=>({d:x.date,h:`<div class=row><span>🛒 ${fd(x.date)}<br><span class=k>${x.items.map(y=>e(y.n)+'×'+fmt(y.q)).join('، ')}</span></span><span>${fmt(x.total)}<br><span class=k>پرداخت: ${fmt(x.paid)}</span></span></div>`})),...db.pay.filter(x=>x.cid==i).map(x=>({d:x.date,h:`<div class=row><span>💵 دریافت ${fd(x.date)}</span><span class=g>${fmt(x.amt)}</span></div>`}))].sort((a,b)=>b.d.localeCompare(a.d));
+modal(`<h3>${e(c.n)}</h3><div class=k>${e(c.t)} ${e(c.o)}</div><div class="v ${d>0?'r':'g'}">${d>0?'بدهی: '+fmt(d):'بدون بدهی'}</div><input id=pa placeholder="مبلغ دریافتی" inputmode=decimal><button class="btn s" onclick="cPay('${i}')">ثبت دریافت بدهی</button><button class="btn l" onclick="cForm('${i}')">ویرایش</button><button class="btn d" onclick="ask('مشتری حذف شود؟',()=>{db.c=db.c.filter(x=>x.id!='${i}');save();go('cust')})">حذف</button><h4>تاریخچه خرید و پرداخت</h4>${ev.map(x=>x.h).join('')||'<div class=k>سابقه‌ای نیست</div>'}`)}
+function cPay(i){const a=num($('#pa').value);if(a<=0)return msg('مبلغ را وارد کنید');db.pay.push({id:uid(),date:today(),cid:i,amt:a});save();go(cur);cDet(i)}
+V.prod=()=>`<button class=btn onclick="pForm()">➕ کالای جدید</button><div class=card style="margin-top:8px">${db.p.map(p=>`<div class=row onclick="pForm('${p.id}')"><span>${e(p.n)}<br><span class=k>خرید ${fmt(p.b)} | فروش ${fmt(p.s)}</span></span><span class="${p.q<=p.m?'r':''}">${fmt(p.q)}</span></div>`).join('')||'<div class=k>کالایی ثبت نشده</div>'}</div>`;
+function pForm(i){const p=db.p.find(x=>x.id==i)||{};modal(`<h3>کالا</h3><input id=a placeholder="نام کالا" value="${e(p.n)}"><input id=b placeholder="موجودی" inputmode=decimal value="${p.q??''}"><input id=c2 placeholder="قیمت خرید" inputmode=decimal value="${p.b??''}"><input id=d placeholder="قیمت فروش" inputmode=decimal value="${p.s??''}"><input id=f placeholder="حداقل موجودی (هشدار)" inputmode=decimal value="${p.m??''}"><button class=btn onclick="pSave('${i||''}')">ذخیره</button>${i?`<button class="btn d" onclick="ask('کالا حذف شود؟',()=>{db.p=db.p.filter(x=>x.id!='${i}');save();go('prod')})">حذف</button>`:''}`)}
+function pSave(i){const n=$('#a').value.trim();if(!n)return msg('نام کالا؟');const o={n,q:num($('#b').value),b:num($('#c2').value),s:num($('#d').value),m:num($('#f').value)};if(i)Object.assign(db.p.find(x=>x.id==i),o);else db.p.push({id:uid(),...o});save();cm();go('prod')}
+V.exp=()=>{const m=today().slice(0,8)+'01';return `<div class=card><input id=et placeholder="عنوان هزینه (اجاره، برق، ...)"><input id=ea placeholder="مبلغ" inputmode=decimal><button class=btn onclick=addE()>ثبت هزینه</button></div><div class=card><div class=row><b>جمع این ماه</b><b class=r>${fmt(expIn(m,today()))}</b></div>${[...db.e].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60).map(x=>`<div class=row><span>${e(x.t)}<br><span class=k>${fd(x.date)}</span></span><span class=r>${fmt(x.amt)} <a onclick="ask('حذف شود؟',()=>{db.e=db.e.filter(y=>y.id!='${x.id}');save();go('exp')})">🗑</a></span></div>`).join('')}</div>`};
+function addE(){const t=$('#et').value.trim(),a=num($('#ea').value);if(!t||a<=0)return msg('عنوان و مبلغ لازم است');db.e.push({id:uid(),date:today(),t,amt:a});save();go('exp')}
+V.debt=()=>`<div class=card><b>بدهی‌های مغازه (به تأمین‌کننده)</b><input id=dw placeholder="طلبکار"><input id=da placeholder="مبلغ" inputmode=decimal><button class=btn onclick=addD()>ثبت بدهی</button>${db.d.map(x=>`<div class=row onclick="dPay('${x.id}')"><span>${e(x.w)}<br><span class=k>${fd(x.date)}</span></span><span class="${x.amt>x.paid?'r':'g'}">${x.amt>x.paid?fmt(x.amt-x.paid):'تسویه'}</span></div>`).join('')}</div>
+<div class=card><b>بدهکاران (مشتریان)</b>${db.c.filter(c=>debtOf(c.id)>0).map(c=>`<div class=row onclick="cDet('${c.id}')"><span>${e(c.n)}</span><span class=r>${fmt(debtOf(c.id))}</span></div>`).join('')||'<div class=k>بدهکاری نیست</div>'}</div>`;
+function addD(){const w=$('#dw').value.trim(),a=num($('#da').value);if(!w||a<=0)return msg('طلبکار و مبلغ لازم است');db.d.push({id:uid(),date:today(),w,amt:a,paid:0});save();go('debt')}
+function dPay(i){const x=db.d.find(y=>y.id==i),r=x.amt-x.paid;if(r<=0)return;modal(`<h3>${e(x.w)}</h3><p>مانده: ${fmt(r)}</p><input id=dp placeholder="مبلغ پرداخت" inputmode=decimal value="${r}"><button class="btn s" onclick="dSave('${i}')">پرداخت (به‌عنوان هزینه ثبت می‌شود)</button>`)}
+function dSave(i){const x=db.d.find(y=>y.id==i),a=Math.min(num($('#dp').value),x.amt-x.paid);if(a<=0)return;x.paid+=a;db.e.push({id:uid(),date:today(),t:'پرداخت بدهی به '+x.w,amt:a});save();cm();go('debt')}
+V.rep=()=>{let g=[];if(R=='year')for(let k=11;k>=0;k--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-k);const p=L(d).slice(0,7);g.push([p+'-01',p+'-31',d.toLocaleDateString('fa-IR',{month:'short'})])}
+else for(let k=(R=='week'?7:30)-1;k>=0;k--){const d=dAgo(k);g.push([d,d,new Date(d).toLocaleDateString('fa-IR',{day:'numeric'})])}
+const D=g.map(x=>[incIn(x[0],x[1]),expIn(x[0],x[1])]),mx=Math.max(1,...D.flat()),a=g[0][0],b=g[g.length-1][1],inc=incIn(a,b),ex=expIn(a,b);
+const top={};db.s.filter(x=>x.date>=a&&x.date<=b).forEach(s=>s.items.forEach(y=>top[y.n]=(top[y.n]||0)+y.q*y.pr));
+return `<div class=card>${[['week','هفته'],['month','ماه'],['year','سال']].map(x=>`<button class="btn ${R==x[0]?'':'l'}" onclick="R='${x[0]}';go('rep')">${x[1]}</button>`).join('')}
+<div class=bars style="margin-top:12px">${D.map(x=>`<div><i style="height:${x[0]/mx*100}%;background:var(--g)"></i><i style="height:${x[1]/mx*100}%;background:var(--r)"></i></div>`).join('')}</div>
+<div class=lb>${g.map((x,i)=>`<span>${R=='month'&&i%5?'':x[2]}</span>`).join('')}</div><div class=k style="margin-top:6px">🟩 درآمد 🟥 هزینه</div></div>
+<div class=grid><div class=card><div class=k>درآمد</div><div class="v g">${fmt(inc)}</div></div><div class=card><div class=k>هزینه</div><div class="v r">${fmt(ex)}</div></div><div class=card><div class=k>سود خالص</div><div class="v ${inc>=ex?'g':'r'}">${fmt(inc-ex)}</div></div></div>
+<div class=card style="margin-top:10px"><b>پرفروش‌ترین کالاها</b>${Object.entries(top).sort((x,y)=>y[1]-x[1]).slice(0,5).map(x=>`<div class=row><span>${e(x[0])}</span><span>${fmt(x[1])}</span></div>`).join('')||'<div class=k>فروشی نیست</div>'}</div>`};
+V.set=()=>`<div class=card><button class=btn onclick="db.th=db.th=='dark'?'light':'dark';save();go('set')">🌓 تغییر تم روشن/تاریک</button></div>
+<div class=card><b>پشتیبان‌گیری</b><div class=k>متن را کپی و جای امن نگه دارید؛ برای بازگردانی همین‌جا بچسبانید.</div><textarea id=bk rows=5>${e(JSON.stringify(db))}</textarea><button class="btn l" onclick="$('#bk').select();document.execCommand('copy');msg('کپی شد')">کپی</button><button class=btn onclick=imp()>بازگردانی</button></div>
+<div class=card><button class="btn d" onclick="ask('همه اطلاعات پاک شود؟',()=>{db={c:[],p:[],s:[],e:[],pay:[],d:[],th:db.th};save();go('home')})">🗑 پاک کردن همه اطلاعات</button></div>`;
+function imp(){try{const o=JSON.parse($('#bk').value);if(!Array.isArray(o.c)||!Array.isArray(o.s))throw 0;ask('اطلاعات فعلی جایگزین شود؟',()=>{db=o;save();go('home')})}catch(x){msg('متن پشتیبان معتبر نیست')}}
+go('home');
+</script></body></html>
